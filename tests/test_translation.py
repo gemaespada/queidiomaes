@@ -9,6 +9,7 @@ import pytest
 
 from queidiomaes.core.config import Settings
 from queidiomaes.core.exceptions import (
+    InsufficientTextForDetectionError,
     InvalidTextInputError,
     NoTranslationModelsInstalledError,
     TranslationEngineError,
@@ -253,6 +254,33 @@ class TestTranslationServiceWithSimulatedEngine:
 
         with pytest.raises(InvalidTextInputError):
             service.translate(text="   ", source_language="es", target_language="en")
+
+    def test_rejects_auto_translation_when_source_text_is_undetermined_but_allows_manual_source(
+        self,
+        test_settings: Settings,
+        detection_service: LanguageDetectionService,
+    ) -> None:
+        engine = FakeTranslationEngine(
+            installed_pairs=[("en", "es")],
+            dictionary={("en", "es", "Hello"): "Hola"},
+        )
+        service = TranslationService(
+            settings=test_settings,
+            detection_service=detection_service,
+            engine=engine,
+        )
+
+        # Auto-detection on "Hello" is undetermined -> must not translate as Finnish/Italian
+        with pytest.raises(InsufficientTextForDetectionError) as exc_info:
+            service.translate(text="Hello", target_language="es")
+        assert exc_info.value.status_code == 422
+
+        # With manual source language selection, translation succeeds cleanly
+        result = service.translate(text="Hello", source_language="en", target_language="es")
+        assert result.original_text == "Hello"
+        assert result.translated_text == "Hola"
+        assert result.source_language_code == "en"
+        assert result.source_detected_automatically is False
 
     def test_propagates_controlled_error_when_engine_fails(
         self,

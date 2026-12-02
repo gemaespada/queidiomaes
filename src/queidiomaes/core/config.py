@@ -73,6 +73,11 @@ class Settings(BaseSettings):
     # Language detection settings
     langdetect_seed: int = Field(default=0, ge=0)
     short_text_warning_threshold: int = Field(default=20, ge=1, le=500)
+    min_chars_for_detection: int = Field(default=8, ge=1, le=100)
+    min_chars_single_word_detection: int = Field(default=12, ge=1, le=100)
+    min_words_for_detection: int = Field(default=2, ge=1, le=20)
+    min_words_for_confirmed_detection: int = Field(default=3, ge=1, le=50)
+    undetermined_confidence_threshold: float = Field(default=0.50, ge=0.0, le=1.0)
     low_confidence_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
     ambiguity_gap_threshold: float = Field(default=0.15, ge=0.0, le=1.0)
 

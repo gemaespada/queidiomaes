@@ -6,6 +6,7 @@ from typing import Any
 
 from queidiomaes.core.config import Settings, get_settings
 from queidiomaes.core.exceptions import (
+    InsufficientTextForDetectionError,
     NoTranslationModelsInstalledError,
     TranslationPairNotAvailableError,
     UnsupportedLanguageCodeError,
@@ -254,6 +255,15 @@ class TranslationService:
             source_detected_automatically = False
         else:
             detection_result = self._detection_service.detect_language(validated_text)
+            if (
+                detection_result.detection_status == "undetermined"
+                or detection_result.language_code is None
+            ):
+                raise InsufficientTextForDetectionError(
+                    "No se puede determinar con seguridad el idioma de origen porque el texto "
+                    "es demasiado corto o ambiguo. Selecciona manualmente el idioma de origen "
+                    "para traducir."
+                )
             normalized_source = detection_result.language_code
             detection_confidence = detection_result.confidence
             warnings = list(detection_result.warnings)

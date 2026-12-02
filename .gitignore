@@ -105,3 +105,18 @@ Thumbs.db
 .vscode/
 .idea/
 *.iml
+
+# =============================================================================
+# Frontend (Node / Vite / TypeScript)
+# =============================================================================
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/coverage/
+*.tsbuildinfo
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+*.local
+

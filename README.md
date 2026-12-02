@@ -61,7 +61,10 @@ El objetivo de **queidiomaes** es proporcionar una base backend robusta, modular
 
 - **Detección Dinámica de 55 Perfiles:** Descubre dinámicamente todos los perfiles instalados en `langdetect` (55 idiomas) sin listas reducidas artificiales.
 - **Nombres Completos en Español e Inglés:** Resuelve dinámicamente cada código lingüístico mediante el estándar ISO 639/3166 (`pycountry` y sus catálogos `gettext` en español) entregando `code`, `name` (en español, p. ej. `"Español"`, `"Alemán"`, `"Chino (Simplificado)"`) y `name_en` (en inglés, p. ej. `"Spanish"`, `"German"`, `"Chinese (Simplified)"`), con fallback seguro al código si se añade un perfil desconocido.
-- **Detección Determinista y Reproducible:** Configura una semilla fija (`DetectorFactory.seed = 0`) para que un mismo texto produzca siempre el mismo resultado y probabilidad.
+- **Detección Determinista en Tres Estados de Fiabilidad (`confirmed`, `uncertain`, `undetermined`):** Combina consenso multi-semilla determinista (`DetectorFactory.seed`), longitud alfabética, número de palabras (adaptado a alfabetos con y sin espacios) y confianza calibrada:
+  - **`confirmed`**: texto suficiente y alta estabilidad estadística.
+  - **`uncertain`**: detección probable pero breve o con ambigüedad (confianza calibrada, nunca se presenta como 100 % confirmado).
+  - **`undetermined`**: texto demasiado corto o ambiguo (p. ej., una sola palabra aislada); devuelve campos de idioma en `null` e invita a seleccionar manualmente el idioma de origen para evitar falsos positivos.
 - **Traducción Directa + Traducción mediante Idioma Intermedio (Pivot):**
   - **Priorización de rutas directas (1 paso):** Si existe un modelo directo instalado (p. ej., `es -> en`, `en -> es`, `es -> pt` o `pt -> es`), se utiliza siempre de forma prioritaria.
   - **Rutas indirectas verificadas (2 pasos):** Cuando no existe un modelo directo entre dos idiomas (p. ej., `es -> fr`, `de -> es`, `ru -> es` o `zh-cn -> es`), el planificador BFS sin ciclos utiliza automáticamente un idioma intermedio instalado (como el inglés `en`: `es -> en -> fr`), verificando que todos los segmentos estén instalados.
@@ -561,6 +564,34 @@ queidiomaes/
 
 ---
 
+## 🖥️ Frontend web (React + TypeScript + Vite)
+
+La interfaz web vive en [`frontend/`](frontend/), completamente separada del backend, y consume únicamente los endpoints reales de la API (`/health`, `/languages/detection`, `/languages/translation`, `/detect`, `/translate`).
+
+**Funcionalidades:** detección automática con espera (*debounce*) y cancelación de peticiones obsoletas; nombre completo del idioma detectado; selección manual del idioma de origen cuando la detección es incierta; selector de destino alimentado por el catálogo dinámico del backend (traducción directa, ruta indirecta o «Solo detección», este último deshabilitado); traducción con estados de carga y error; ruta indirecta mostrada solo cuando el backend la devuelve (`Español → Inglés → Francés`); copiar original y traducción; intercambiar idiomas; limpiar; frases de ejemplo. Los textos no se almacenan ni se escriben en la consola.
+
+**Requisitos:** Node.js 20+ y npm.
+
+```bash
+# 1. Backend (terminal 1) — http://127.0.0.1:8000
+.venv/bin/uvicorn queidiomaes.main:app --app-dir src --host 127.0.0.1 --port 8000
+
+# 2. Frontend (terminal 2) — http://127.0.0.1:5173
+cd frontend
+cp .env.example .env.local     # opcional: ajusta VITE_API_BASE_URL
+npm install
+npm run dev
+
+# Pruebas, tipos y compilación de producción
+npm test
+npm run typecheck
+npm run build
+```
+
+Variables (`frontend/.env.example`): `VITE_API_BASE_URL` (por defecto `http://127.0.0.1:8000`) y `VITE_DETECT_DEBOUNCE_MS` (por defecto `380`). El origen `http://127.0.0.1:5173` ya figura en `CORS_ALLOWED_ORIGINS` del backend.
+
+---
+
 ## 20. Licencia
 
 Distribuido bajo la licencia **MIT**, tal como está configurado en `pyproject.toml`.
@@ -598,7 +629,10 @@ The goal of **queidiomaes** is to provide a rock-solid, modular, maintainable, a
 
 - **Dynamic Discovery of 55 Detection Profiles:** Dynamically loads all 55 built-in `langdetect` profiles without artificial language whitelists.
 - **Full Bilingual Language Names (`name` & `name_en`):** Dynamically resolves every ISO 639 / ISO 3166 code via `pycountry` and its bundled Spanish `gettext` catalogs into both Spanish (`"Español"`, `"Alemán"`, `"Chino (Simplificado)"`) and English (`"Spanish"`, `"German"`, `"Chinese (Simplified)"`), with safe fallbacks for custom codes.
-- **Deterministic & Reproducible Detection:** Uses a fixed configurable seed (`DetectorFactory.seed = 0`).
+- **Deterministic 3-State Detection Reliability (`confirmed`, `uncertain`, `undetermined`):** Combines deterministic multi-seed consensus (`DetectorFactory.seed`), alphabetic character count, word count (script-aware for space-delimited vs. CJK/non-space scripts), and calibrated confidence:
+  - **`confirmed`**: sufficient linguistic evidence and high statistical stability.
+  - **`uncertain`**: probable language detected, but short or ambiguous (calibrated confidence—never presented as 100% confirmed).
+  - **`undetermined`**: text is too short or ambiguous (e.g., an isolated single word); returns `null` language fields and prompts manual source selection to prevent false positives.
 - **Direct + Intermediate Pivot Translation Routing:**
   - **Direct Model Prioritization (1 hop):** Always uses a direct installed package (`es -> en`, `en -> es`, `es -> pt`, `pt -> es`) whenever available.
   - **Cycle-Free Intermediate Pivot Routing (2 hops):** When no direct package exists (e.g., `es -> fr`, `de -> es`, `ru -> es`, `zh-cn -> es`), the BFS route planner automatically chains verified installed packages through an intermediate hub language (`es -> en -> fr`).
@@ -852,6 +886,34 @@ See the complete directory tree in [Section 18 (Estructura del Proyecto)](#18-es
 - **Minor nuance loss in 2-step pivot translations:** Translating through an intermediate language (`Source -> English -> Target`) can introduce slight stylistic or grammatical gender variations compared to a direct model. The backend mitigates this by always prioritizing direct models (`es <-> pt`) and transparently reporting `route_type: "pivot"`, `intermediate_languages`, and a `PIVOT_TRANSLATION_USED` warning whenever an intermediate hop is used.
 - **Ultra-short texts in `langdetect`:** Single words or short sentences heavily dominated by shared Romance cognates should pass `source_language` explicitly or inspect the `SHORT_TEXT` / `LOW_CONFIDENCE` warnings.
 - **Scaling up to all 2,450 catalog pairs:** With 24 packages installed (132 pairs), users with ~9.5 GB of disk space can install the remaining 76 packages via `queidiomaes-models install-recommended --budget-gb 10.0` to unlock all 2,450 combinations across the 50 Argos languages.
+
+---
+
+## 🖥️ Web Frontend (React + TypeScript + Vite)
+
+The web interface lives in [`frontend/`](frontend/), fully separated from the backend, and uses only the real API endpoints (`/health`, `/languages/detection`, `/languages/translation`, `/detect`, `/translate`).
+
+**Features:** debounced automatic detection with cancellation of stale requests; full name of the detected language; manual source language override when detection is uncertain; target selector fed by the backend's dynamic catalog (direct translation, indirect route, or "Solo detección", the latter disabled); translation with loading and error states; indirect route shown only when the backend returns one (`Español → Inglés → Francés`); copy original and translation; swap languages; clear; example phrases. Texts are never stored or written to the console.
+
+**Requirements:** Node.js 20+ and npm.
+
+```bash
+# 1. Backend (terminal 1) — http://127.0.0.1:8000
+.venv/bin/uvicorn queidiomaes.main:app --app-dir src --host 127.0.0.1 --port 8000
+
+# 2. Frontend (terminal 2) — http://127.0.0.1:5173
+cd frontend
+cp .env.example .env.local     # optional: adjust VITE_API_BASE_URL
+npm install
+npm run dev
+
+# Tests, type checking and production build
+npm test
+npm run typecheck
+npm run build
+```
+
+Variables (`frontend/.env.example`): `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`) and `VITE_DETECT_DEBOUNCE_MS` (default `380`). The origin `http://127.0.0.1:5173` is already in the backend's `CORS_ALLOWED_ORIGINS`.
 
 ---
 

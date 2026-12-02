@@ -242,9 +242,11 @@ class TestMultilingualDetection:
         assert result.language_code == expected_code
         assert result.language_name_en == expected_name
         assert result.language_name == get_language_name(expected_code)
+        assert result.detected_language is not None
         assert result.detected_language.code == expected_code
         assert result.detected_language.name_en == expected_name
         assert result.detected_language.name == get_language_name(expected_code)
+        assert result.detection_status == "confirmed"
         assert result.confidence is not None
         assert result.confidence >= 0.80
         assert result.is_reliable is True
@@ -287,9 +289,60 @@ class TestMultilingualDetection:
         result = detection_service.detect_language("Hola mundo")
         warning_codes = {w.code for w in result.warnings}
         assert "SHORT_TEXT" in warning_codes
+        assert result.detection_status == "uncertain"
         assert result.is_reliable is False
+        assert result.confidence is not None
+        assert result.confidence < 0.90
         assert result.warning is not None
         assert "short" in result.warning.lower()
+
+    @pytest.mark.parametrize(
+        "single_word",
+        ["Hello", "Hello!", "Hello ", "Hola", "Bonjour", "Ciao", "Danke"],
+    )
+    def test_single_short_words_are_marked_undetermined_without_false_100_percent(
+        self,
+        detection_service: LanguageDetectionService,
+        single_word: str,
+    ) -> None:
+        result = detection_service.detect_language(single_word)
+        assert result.detection_status == "undetermined"
+        assert result.is_reliable is False
+        assert result.language_code is None
+        assert result.language_name is None
+        assert result.detected_language is None
+        assert result.confidence is None
+        assert result.candidates == []
+        assert result.status_message is not None
+        assert "no se puede determinar con seguridad" in result.status_message.lower()
+        warning_codes = {w.code for w in result.warnings}
+        assert "INSUFFICIENT_TEXT_LENGTH" in warning_codes
+
+    @pytest.mark.parametrize(
+        ("phrase", "expected_code"),
+        [
+            ("Thank you", "en"),
+            ("Good morning", "en"),
+            ("Buenos días", "es"),
+            ("Je vous remercie", "fr"),
+            ("Ich verstehe nicht", "de"),
+        ],
+    )
+    def test_short_multi_word_phrases_return_uncertain_calibrated_detection(
+        self,
+        detection_service: LanguageDetectionService,
+        phrase: str,
+        expected_code: str,
+    ) -> None:
+        result = detection_service.detect_language(phrase)
+        assert result.detection_status == "uncertain"
+        assert result.is_reliable is False
+        assert result.language_code == expected_code
+        assert result.confidence is not None
+        # Calibrated confidence must never claim 100% on short uncertain texts
+        assert result.confidence <= 0.85
+        assert result.status_message is not None
+        assert len(result.warnings) >= 1
 
     def test_multilingual_or_ambiguous_text_handling(
         self,

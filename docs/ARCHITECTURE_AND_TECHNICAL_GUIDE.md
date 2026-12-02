@@ -121,9 +121,14 @@ All settings are managed via environment variables (or a local `.env` file) pars
 | `CORS_ALLOW_CREDENTIALS` | `bool` | `false` | Whether CORS requests may include credentials/cookies. |
 | `CORS_ALLOWED_METHODS` | `list[str]` | `["GET", "POST", "OPTIONS"]` | Permitted HTTP methods for cross-origin requests. |
 | `CORS_ALLOWED_HEADERS` | `list[str]` | `["Content-Type", "Accept", "X-Request-ID"]` | Permitted HTTP headers for cross-origin requests. |
-| `LANGDETECT_SEED` | `int` | `0` | Deterministic seed assigned to `DetectorFactory.seed` so language detection is 100% reproducible. |
-| `SHORT_TEXT_WARNING_THRESHOLD` | `int` | `20` | Minimum alphabetic character threshold below which a `SHORT_TEXT` warning is attached. |
-| `LOW_CONFIDENCE_THRESHOLD` | `float` | `0.75` | Probability threshold below which a `LOW_CONFIDENCE` warning is attached. |
+| `LANGDETECT_SEED` | `int` | `0` | Base deterministic seed used for reproducible 3-seed consensus in `langdetect`. |
+| `SHORT_TEXT_WARNING_THRESHOLD` | `int` | `20` | Minimum alphabetic character threshold for `confirmed` status on space-delimited scripts. |
+| `MIN_CHARS_FOR_DETECTION` | `int` | `8` | Minimum alphabetic characters required to avoid `undetermined` on space-delimited scripts. |
+| `MIN_CHARS_SINGLE_WORD_DETECTION` | `int` | `12` | Minimum alphabetic characters for a single space-delimited word to be `uncertain` instead of `undetermined`. |
+| `MIN_WORDS_FOR_DETECTION` | `int` | `2` | Minimum words required to avoid `undetermined` on short space-delimited inputs. |
+| `MIN_WORDS_FOR_CONFIRMED_DETECTION` | `int` | `3` | Minimum words required for `confirmed` status on space-delimited scripts. |
+| `UNDETERMINED_CONFIDENCE_THRESHOLD` | `float` | `0.50` | Probability below which detection is classified as `undetermined`. |
+| `LOW_CONFIDENCE_THRESHOLD` | `float` | `0.75` | Probability threshold below which a `LOW_CONFIDENCE` warning is attached (`uncertain`). |
 | `AMBIGUITY_GAP_THRESHOLD` | `float` | `0.15` | Minimum probability difference between top-1 and top-2 candidates before triggering `AMBIGUOUS_LANGUAGE`. |
 | `ALLOW_PIVOT_TRANSLATION` | `bool` | `true` | Enables automatic multi-hop pivot translation through an installed intermediate language when no direct model exists. |
 | `MAX_TRANSLATION_HOPS` | `int` | `2` | Maximum neural translation steps allowed (`1` = direct only, `2` = single intermediate pivot language). |

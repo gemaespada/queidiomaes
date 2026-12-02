@@ -3,6 +3,7 @@
 from queidiomaes.schemas.common import ErrorDetail, ErrorResponse, LanguageInfo, WarningInfo
 from queidiomaes.schemas.detection import (
     DetectedLanguageCandidate,
+    DetectionStatus,
     DetectRequest,
     DetectResponse,
 )
@@ -25,6 +26,7 @@ __all__ = [
     "DetectedLanguageCandidate",
     "DetectionComponentHealth",
     "DetectionLanguagesResponse",
+    "DetectionStatus",
     "ErrorDetail",
     "ErrorResponse",
     "HealthComponents",
