@@ -107,13 +107,16 @@ Thumbs.db
 *.iml
 
 # =============================================================================
-# Frontend (Node / Vite / TypeScript)
+# Frontend & Cloudflare Workers (Node / Vite / Wrangler / TypeScript)
 # =============================================================================
 node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 frontend/coverage/
+.wrangler/
+.dev.vars
+.dev.vars.*
 *.tsbuildinfo
 frontend/.env
 frontend/.env.*

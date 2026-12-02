@@ -320,6 +320,35 @@ describe("Language Catalog & Route Formatting Utilities", () => {
       "Español → Inglés → Francés",
     );
   });
+
+  it("treats all translatable targets as direct when backend reports all_pairs_direct=true (Cloudflare Workers AI M2M-100)", () => {
+    const compactM2mCatalog: TranslationLanguagesResponse = {
+      ...MOCK_TRANSLATION_LANGUAGES,
+      engine: "@cf/meta/m2m100-1.2b",
+      available_engines: ["@cf/meta/m2m100-1.2b"],
+      allow_pivot_translation: false,
+      all_pairs_direct: true,
+      pairs: [],
+      direct_pairs: [],
+      pivot_pairs: [],
+    };
+    const options = buildTargetLanguageOptions(
+      [
+        ...MOCK_DETECTION_LANGUAGES.languages,
+        { code: "eu", name: "Euskera", name_en: "Basque" },
+      ],
+      compactM2mCatalog,
+      "es",
+    );
+    const byCode = Object.fromEntries(options.map((o) => [o.code, o]));
+
+    expect(byCode.en.availability).toBe("direct");
+    expect(byCode.en.disabled).toBe(false);
+    expect(byCode.fr.availability).toBe("direct");
+    expect(byCode.fr.disabled).toBe(false);
+    expect(byCode.eu.availability).toBe("detection_only");
+    expect(byCode.eu.disabled).toBe(true);
+  });
 });
 
 describe("queidiomaes Frontend Application Integration", () => {

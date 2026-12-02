@@ -1,14 +1,66 @@
-# 🌍 queidiomaes — Multilingual Language Detector & Local Text Translator API
+# 🌍 queidiomaes — Multilingual Language Detector & Neural Translator
 
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-009688?logo=fastapi&logoColor=white)
-![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)
-![langdetect](https://img.shields.io/badge/Detection-langdetect_(55_profiles)-blue)
-![Argos Translate](https://img.shields.io/badge/Translation-Argos_Translate_(Direct_%2B_Pivot)-2EA44F)
-![Code Style: Ruff](https://img.shields.io/badge/Code_Style-Ruff-D7FF64?logo=ruff&logoColor=black)
+![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-queidiomaes.pages.dev-F38020?logo=cloudflare&logoColor=white)
+![Workers AI M2M-100](https://img.shields.io/badge/Workers_AI-M2M--100_(100_languages)-F38020)
+![React 19 + Vite](https://img.shields.io/badge/Frontend-React_19_+_TypeScript_+_Vite-61DAFB?logo=react&logoColor=black)
+![Python 3.12 + FastAPI](https://img.shields.io/badge/Self--Hosted-Python_3.12_+_FastAPI_+_Argos-009688?logo=fastapi&logoColor=white)
 
-> **🇪🇸 Español:** Backend REST API de calidad productiva para la **detección automática de idiomas** (55 perfiles dinámicos mediante `langdetect` con nombres completos en español e inglés) y **traducción neuronal local, gratuita y privada** (mediante modelos offline directos y rutas intermedias *pivot* de `Argos Translate`).  
-> **🇬🇧 English:** Production-quality REST API backend for **automatic language detection** (55 dynamic profiles powered by `langdetect` with full Spanish and English language names) and **free, private local neural translation** (powered by offline direct and intermediate *pivot* `Argos Translate` models).
+> **🇪🇸 Español:** Aplicación web completa de **detección automática de idiomas en 3 estados de fiabilidad** y **traducción neuronal multilingüe**, publicada en **https://queidiomaes.pages.dev** sobre **Cloudflare Pages** (Pages Functions en modo avanzado `_worker.js`, 60 idiomas detectables en el Worker con `eld/medium` y 100 idiomas traducibles / 9.900 pares directos con Cloudflare Workers AI `@cf/meta/m2m100-1.2b` bajo el cupo gratuito diario), conservando además el backend original **Python + FastAPI + Argos Translate** como implementación alternativa 100 % offline.  
+> **🇬🇧 English:** Full-stack web application for **3-state automatic language detection** and **multilingual neural translation**, live at **https://queidiomaes.pages.dev** on **Cloudflare Pages** (Advanced Mode Pages Functions `_worker.js`, 60 detectable languages in the Worker via `eld/medium` and 100 translatable languages / 9,900 direct pairs via Cloudflare Workers AI `@cf/meta/m2m100-1.2b` within the free daily quota), while preserving the original **Python + FastAPI + Argos Translate** backend as a 100% offline alternative implementation.
+
+---
+
+## ☁️ Despliegue en Cloudflare Pages (`https://queidiomaes.pages.dev`) / Cloudflare Pages Deployment
+
+> 🌐 **Web en producción:** **https://queidiomaes.pages.dev**  
+> Consulta el análisis comparativo completo de alternativas, límites y arquitectura en [`docs/CLOUDFLARE_WORKERS_ARCHITECTURE.md`](docs/CLOUDFLARE_WORKERS_ARCHITECTURE.md).
+
+### 🇪🇸 Arquitectura definitiva en Cloudflare Pages
+- **Frontend en Cloudflare Pages:** La interfaz **React 19 + TypeScript + Vite** se sirve desde Cloudflare Pages en **https://queidiomaes.pages.dev** (mismo origen que la API).
+- **API mediante Pages Functions en modo avanzado (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` empaqueta `worker/src/index.ts` en `frontend/dist/_worker.js` (567,91 KiB gzipped) sin duplicar código, y `frontend/dist/_routes.json` enruta únicamente las 5 rutas de API (`/health`, `/languages/*`, `/detect`, `/translate`) al Worker.
+- **Configuración declarativa:** [`wrangler.jsonc`](wrangler.jsonc) define `pages_build_output_dir: "./frontend/dist"`, el binding `AI` y las variables de entorno. El respaldo para Workers independientes se conserva en [`wrangler.worker.jsonc`](wrangler.worker.jsonc).
+- **Detección de idiomas en el Worker (`eld/medium`):** 60 idiomas detectables ejecutados directamente dentro del Worker (`< 1 ms` CPU), nombres bilingües ES/EN vía `Intl.DisplayNames` y sistema de **3 estados** (`confirmed`, `uncertain`, `undetermined`) para evitar falsos positivos en palabras cortas aisladas (`Hello`, `Hola`, `Ciao`, `Danke`).
+- **Traducción neuronal con Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 idiomas oficiales de Meta M2M-100 (licencia MIT), **9.900 pares directos muchos-a-muchos**, sin almacenar gigabytes de modelos. La traducción **requiere conexión a Cloudflare Workers AI** y está sujeta al **cupo gratuito diario** del Plan Free (**10.000 Neurons/día**, reinicio a las `00:00 UTC`; si se agota, devuelve HTTP 429 sin generar cargos).
+- **Privacidad transparente (no completamente local en producción):** El Worker no almacena ni registra textos ni traducciones y la detección se ejecuta dentro del propio Worker. Sin embargo, **la traducción no es completamente local**: el texto a traducir se envía transitoriamente a la red edge de **Cloudflare Workers AI** para su inferencia (bajo la política *Zero Data Retention* y sin entrenamiento con datos de usuario documentada por Cloudflare). Si necesitas inferencia 100 % offline sin salida a red, utiliza la implementación alternativa en Python (`src/queidiomaes/`).
+
+```bash
+# Desarrollo local y pruebas (Worker + Frontend)
+npm install
+npm --prefix frontend install
+npm run build:pages
+npm run typecheck
+npm run test
+
+# Ejecutar localmente en http://127.0.0.1:8787
+npm run dev:local          # Modo 100% offline (SPA + detección real en workerd)
+# o con sesión de Cloudflare para probar traducciones reales en Workers AI:
+npx wrangler login
+npm run dev
+
+# Desplegar a Cloudflare Pages (https://queidiomaes.pages.dev)
+npm run deploy:pages
+
+# (Opcional) Desplegar el Worker de respaldo (*.workers.dev)
+npm run deploy:worker
+```
+
+**Despliegue automático desde GitHub (Cloudflare Pages → Settings → Builds & deployments):**
+- **Root directory:** `/`
+- **Build command:** `npm run build:cf`
+- **Build output directory:** `frontend/dist` (declarado también en `wrangler.jsonc` junto con el binding `AI`)
+
+### 🇬🇧 Production Architecture on Cloudflare Pages
+- **Frontend on Cloudflare Pages:** The **React 19 + TypeScript + Vite** SPA is served from Cloudflare Pages at **https://queidiomaes.pages.dev** on the same origin as the API.
+- **API via Pages Functions Advanced Mode (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` bundles `worker/src/index.ts` into `frontend/dist/_worker.js` (567.91 KiB gzipped) with zero code duplication, while `_routes.json` routes only the 5 API endpoints (`/health`, `/languages/*`, `/detect`, `/translate`) to Pages Functions.
+- **Edge language detection in the Worker (`eld/medium`):** 60 detectable languages inside the Worker isolate (`< 1 ms` CPU), native `Intl.DisplayNames` ES/EN names, and the **3-state reliability contract** (`confirmed`, `uncertain`, `undetermined`).
+- **Neural translation via Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 official M2M-100 languages (MIT weights), **9,900 direct many-to-many pairs**, zero model storage. Translation **requires connectivity to Cloudflare Workers AI** and is subject to the Free Plan's **10,000 Neurons/day quota** (resets daily at `00:00 UTC`; returns HTTP 429 when exhausted).
+- **Transparent privacy (not fully local in production):** User texts are never stored or logged, and detection runs inside the Worker isolate. However, **translation is not fully local**: text is sent transiently to **Cloudflare Workers AI** for inference (under Cloudflare's documented *Zero Data Retention* policy and no model training). For strictly offline execution, use the preserved Python + FastAPI + Argos backend in `src/queidiomaes/`.
+
+---
+
+## 🏠 Modo Autoalojado 100 % Offline (Backend Python + FastAPI + Argos Translate)
+
+> El backend original en Python (`src/queidiomaes/`) se conserva intacto para quienes deseen ejecutar la detección (`langdetect`, 55 perfiles) y la traducción neuronal (`Argos Translate`, 12 idiomas / 132 combinaciones) **100 % offline en su propio equipo o servidor**, sin enviar texto fuera de la máquina local.
 
 ---
 

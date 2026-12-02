@@ -1,0 +1,36 @@
+{
+  "name": "queidiomaes-worker",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Cloudflare Workers full-stack edge runtime (static SPA + API + edge language detection + Workers AI translation) for queidiomaes.",
+  "scripts": {
+    "build:frontend": "npm --prefix frontend run build",
+    "build:pages-worker": "node scripts/build-pages-worker.mjs",
+    "build:pages": "npm run build:frontend && npm run build:pages-worker",
+    "build:cf": "npm --prefix frontend ci && npm run build:pages",
+    "build": "npm run build:pages",
+    "dev": "wrangler dev -c wrangler.worker.jsonc",
+    "dev:local": "wrangler dev -c wrangler.worker.jsonc --local",
+    "dev:pages": "npm run build:pages && wrangler pages dev",
+    "deploy": "npm run deploy:pages",
+    "deploy:pages": "npm run build:pages && wrangler pages deploy ./frontend/dist --project-name=queidiomaes --branch=main",
+    "deploy:worker": "npm run build:frontend && wrangler deploy -c wrangler.worker.jsonc",
+    "deploy:dry-run": "wrangler deploy -c wrangler.worker.jsonc --dry-run",
+    "typecheck:worker": "tsc -p worker/tsconfig.json --noEmit",
+    "typecheck:frontend": "npm --prefix frontend run typecheck",
+    "typecheck": "npm run typecheck:worker && npm run typecheck:frontend",
+    "test:worker": "vitest run --config worker/vitest.config.ts",
+    "test:frontend": "npm --prefix frontend test",
+    "test": "npm run test:worker && npm run test:frontend"
+  },
+  "dependencies": {
+    "eld": "^2.1.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "~5.7.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  }
+}

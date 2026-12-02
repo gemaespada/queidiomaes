@@ -54,7 +54,7 @@ export const App: React.FC = () => {
           return;
         }
         setCatalogError(
-          "No se pudo cargar el catálogo de idiomas desde el backend. Verifica que el servidor FastAPI esté activo en el puerto configurado.",
+          "No se pudo cargar el catálogo de idiomas desde la API de queidiomaes. Verifica que el servicio esté activo.",
         );
       }
     }
@@ -82,12 +82,17 @@ export const App: React.FC = () => {
     translationCatalog?.target_languages.length ??
     0;
 
+  const isEdgeWorkersRuntime =
+    health?.runtime === "cloudflare-workers" ||
+    health?.runtime === "cloudflare-pages";
+  const isPagesRuntime = health?.runtime === "cloudflare-pages";
+
   return (
     <div className="app-shell">
       <Header health={health} translatableCount={translatableCount} />
 
       <main>
-        <Hero />
+        <Hero isEdgeWorkersRuntime={isEdgeWorkersRuntime} />
 
         {catalogError && (
           <div className="container" style={{ marginTop: "1rem" }}>
@@ -108,14 +113,31 @@ export const App: React.FC = () => {
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <span>
-            <strong>queidiomaes</strong> · Detección multilingüe y traducción
-            neuronal ejecutada localmente.
-          </span>
-          <span>
-            Privacidad por diseño: tus textos no se almacenan ni se envían a
-            servicios externos.
-          </span>
+          {isEdgeWorkersRuntime ? (
+            <>
+              <span>
+                <strong>queidiomaes</strong> · Detección multilingüe en{" "}
+                {isPagesRuntime ? "Cloudflare Pages" : "Cloudflare Workers"} y
+                traducción neuronal con M2M-100.
+              </span>
+              <span>
+                Privacidad transparente: tus textos no se almacenan ni se
+                registran; la traducción se procesa de forma transitoria en
+                Cloudflare Workers AI (Zero Data Retention, sin entrenamiento).
+              </span>
+            </>
+          ) : (
+            <>
+              <span>
+                <strong>queidiomaes</strong> · Detección multilingüe y
+                traducción neuronal.
+              </span>
+              <span>
+                Privacidad por diseño: tus textos no se almacenan ni se
+                registran.
+              </span>
+            </>
+          )}
         </div>
       </footer>
     </div>

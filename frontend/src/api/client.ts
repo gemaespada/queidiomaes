@@ -1,5 +1,5 @@
 /**
- * Centralized HTTP client for the queidiomaes FastAPI backend.
+ * Centralized HTTP client for the queidiomaes API (Cloudflare Workers or local FastAPI).
  * Privacy note: user input texts are never logged to the browser console.
  */
 
@@ -14,14 +14,18 @@ import type {
   TranslationLanguagesResponse,
 } from "../types/api";
 
-const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+const DEFAULT_DEV_API_BASE_URL = "http://127.0.0.1:8787";
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
   if (typeof configured === "string" && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, "");
   }
-  return DEFAULT_API_BASE_URL;
+  // In production builds served by Cloudflare Workers Static Assets, API lives on same origin.
+  if (!import.meta.env.DEV) {
+    return "";
+  }
+  return DEFAULT_DEV_API_BASE_URL;
 }
 
 export function getDetectDebounceMs(): number {

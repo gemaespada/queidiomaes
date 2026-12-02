@@ -779,7 +779,7 @@ export const TranslatorWorkbench: React.FC<TranslatorWorkbenchProps> = ({
                   {isTranslating ? (
                     <div className="translation-loading" role="status">
                       <span className="spinner-dot" aria-hidden="true" />
-                      <span>Traduciendo texto localmente…</span>
+                      <span>Traduciendo texto…</span>
                     </div>
                   ) : translationResult ? (
                     <span>{translationResult.translated_text}</span>

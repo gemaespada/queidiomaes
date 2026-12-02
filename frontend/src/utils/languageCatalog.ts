@@ -169,11 +169,26 @@ export function buildTargetLanguageOptions(
   const optionsMap = new Map<string, TargetLanguageOption>();
 
   // 1. Add all genuinely translatable target languages from backend
+  const isAllPairsDirect = Boolean(translationCatalog?.all_pairs_direct);
+  const activeSourceTranslatable = activeSourceCode
+    ? getCandidateCodes(activeSourceCode).some((c) =>
+        (translationCatalog?.source_languages ?? []).some(
+          (s) => s.code.toLowerCase() === c,
+        ),
+      )
+    : false;
+
   for (const [code, lang] of translatableTargetMap.entries()) {
     const pair = findBackendPair(activeSourceCode, code, translationCatalog);
     let availability: TargetAvailabilityKind = "translatable";
     if (pair) {
       availability = pair.is_direct ? "direct" : "pivot";
+    } else if (isAllPairsDirect) {
+      if (activeSourceCode && !areCodesEquivalent(activeSourceCode, code)) {
+        availability = activeSourceTranslatable ? "direct" : "translatable";
+      } else {
+        availability = "translatable";
+      }
     } else if (
       activeSourceCode &&
       !areCodesEquivalent(activeSourceCode, code) &&
@@ -181,10 +196,7 @@ export function buildTargetLanguageOptions(
       translationCatalog.pairs.length > 0
     ) {
       // Source language is known, and no route exists from activeSourceCode to this target
-      const srcHasAnyRoute = getCandidateCodes(activeSourceCode).some((c) =>
-        translationCatalog.source_languages.some((s) => s.code === c),
-      );
-      if (srcHasAnyRoute) {
+      if (activeSourceTranslatable) {
         availability = "detection_only";
       }
     }

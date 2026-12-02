@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "queidiomaes",
+  "compatibility_date": "2026-11-01",
+  "pages_build_output_dir": "./frontend/dist",
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "APP_NAME": "queidiomaes",
+    "APP_VERSION": "2.0.0",
+    "APP_ENV": "production",
+    "APP_RUNTIME": "cloudflare-pages",
+    "MIN_TEXT_LENGTH": "1",
+    "MAX_TEXT_LENGTH": "10000",
+    "MAX_REQUEST_BODY_BYTES": "65536",
+    "SHORT_TEXT_WARNING_THRESHOLD": "20",
+    "MIN_CHARS_FOR_DETECTION": "8",
+    "MIN_CHARS_SINGLE_WORD_DETECTION": "12",
+    "MIN_WORDS_FOR_DETECTION": "2",
+    "MIN_WORDS_FOR_CONFIRMED_DETECTION": "3",
+    "UNDETERMINED_CONFIDENCE_THRESHOLD": "0.5",
+    "LOW_CONFIDENCE_THRESHOLD": "0.75",
+    "AMBIGUITY_GAP_THRESHOLD": "0.15",
+    "CORS_ALLOWED_ORIGINS": ""
+  }
+}

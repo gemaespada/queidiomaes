@@ -23,7 +23,7 @@ export const Header: React.FC<HeaderProps> = ({ health, translatableCount }) => 
           <span className="brand-wordmark">
             queidiomaes<span className="brand-dot">.</span>
           </span>
-          <span className="brand-tag">Atlas de detección y traducción local</span>
+          <span className="brand-tag">Atlas de detección y traducción multilingüe</span>
         </a>
 
         <nav className="header-nav" aria-label="Navegación principal">

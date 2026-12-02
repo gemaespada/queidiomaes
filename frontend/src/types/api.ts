@@ -47,6 +47,7 @@ export interface HealthResponse {
   app_name: string;
   version: string;
   environment: string;
+  runtime?: string;
   detection_available: boolean;
   translation_available: boolean;
   components: {
@@ -83,6 +84,7 @@ export interface TranslationLanguagesResponse {
   available_engines: string[];
   available: boolean;
   allow_pivot_translation: boolean;
+  all_pairs_direct?: boolean;
   installed_models_count: number;
   translatable_languages_count: number;
   direct_pairs_count: number;
