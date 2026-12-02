@@ -125,10 +125,10 @@ Publica directamente la rama de producción (`main`) en **`https://queidiomaes.p
 #### Opción B — Despliegue automático desde GitHub (Cloudflare Pages)
 En Cloudflare Dashboard → **Workers & Pages → `queidiomaes` → Settings → Builds & deployments**:
 - **Root directory:** `/`
-- **Build command:** `npm run build:cf`
+- **Build command:** `npm ci && npm run build:cf`
 - **Build output directory:** `frontend/dist`
 
-Cloudflare Pages leerá automáticamente `wrangler.jsonc` para aplicar el binding `AI` y las variables de entorno en cada despliegue.
+Cloudflare Pages leerá automáticamente `wrangler.jsonc` para aplicar el binding `AI`, las variables de entorno y `"SKIP_DEPENDENCY_INSTALL": "true"` (evitando que el contenedor de build ejecute `pip install .` sobre el `pyproject.toml` del backend Python preservado).
 
 #### Respaldo en Cloudflare Workers (`*.workers.dev`)
 ```bash

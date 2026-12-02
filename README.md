@@ -46,12 +46,13 @@ npm run deploy:worker
 
 **Despliegue automático desde GitHub (Cloudflare Pages → Settings → Builds & deployments):**
 - **Root directory:** `/`
-- **Build command:** `npm run build:cf`
-- **Build output directory:** `frontend/dist` (declarado también en `wrangler.jsonc` junto con el binding `AI`)
+- **Build command:** `npm ci && npm run build:cf`
+- **Build output directory:** `frontend/dist` (declarado en `wrangler.jsonc` junto con el binding `AI` y `"SKIP_DEPENDENCY_INSTALL": "true"`, que evita que Cloudflare intente instalar el backend Python de `pyproject.toml`)
 
 ### 🇬🇧 Production Architecture on Cloudflare Pages
 - **Frontend on Cloudflare Pages:** The **React 19 + TypeScript + Vite** SPA is served from Cloudflare Pages at **https://queidiomaes.pages.dev** on the same origin as the API.
 - **API via Pages Functions Advanced Mode (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` bundles `worker/src/index.ts` into `frontend/dist/_worker.js` (567.91 KiB gzipped) with zero code duplication, while `_routes.json` routes only the 5 API endpoints (`/health`, `/languages/*`, `/detect`, `/translate`) to Pages Functions.
+- **GitHub auto-deploy configuration:** Root directory `/`, build command `npm ci && npm run build:cf`, output directory `frontend/dist` (`wrangler.jsonc` sets `"SKIP_DEPENDENCY_INSTALL": "true"` so Cloudflare skips `pyproject.toml` Python installation while preserving the Python backend untouched).
 - **Edge language detection in the Worker (`eld/medium`):** 60 detectable languages inside the Worker isolate (`< 1 ms` CPU), native `Intl.DisplayNames` ES/EN names, and the **3-state reliability contract** (`confirmed`, `uncertain`, `undetermined`).
 - **Neural translation via Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 official M2M-100 languages (MIT weights), **9,900 direct many-to-many pairs**, zero model storage. Translation **requires connectivity to Cloudflare Workers AI** and is subject to the Free Plan's **10,000 Neurons/day quota** (resets daily at `00:00 UTC`; returns HTTP 429 when exhausted).
 - **Transparent privacy (not fully local in production):** User texts are never stored or logged, and detection runs inside the Worker isolate. However, **translation is not fully local**: text is sent transiently to **Cloudflare Workers AI** for inference (under Cloudflare's documented *Zero Data Retention* policy and no model training). For strictly offline execution, use the preserved Python + FastAPI + Argos backend in `src/queidiomaes/`.
