@@ -189,11 +189,74 @@ describe("Cloudflare Workers AI Translation Service (@cf/meta/m2m100-1.2b)", () 
     ).rejects.toThrow(TranslationEngineUnavailableError);
   });
 
-  it("splits long multi-paragraph texts into safe chunks for M2M-100", async () => {
+  it("splits long multi-paragraph texts into safe sentence chunks for M2M-100", async () => {
     const p1 = "Primera oración en español. ".repeat(30).trim();
     const p2 = "Segunda oración en español. ".repeat(30).trim();
-    const chunks = splitTextIntoChunks(`${p1}\n\n${p2}`, 1000);
-    expect(chunks.length).toBeGreaterThanOrEqual(2);
-    expect(chunks.every((c) => c.length <= 1000)).toBe(true);
+    const chunks = splitTextIntoChunks(`${p1}\n\n${p2}`, 380);
+    expect(chunks.length).toBeGreaterThanOrEqual(4);
+    expect(chunks.length).toBeLessThanOrEqual(35);
+    expect(chunks.every((c) => c.length <= 380)).toBe(true);
+  });
+
+  it("translates every sentence independently and preserves newlines, blank lines, and bullet prefixes", async () => {
+    const seenInputs: string[] = [];
+    const ai = createMockAi(async (_model, input) => {
+      seenInputs.push(input.text);
+      return { translated_text: `[EN:${input.text}]` };
+    });
+
+    const service = new TranslationService(
+      settings,
+      detectionService,
+      new CloudflareWorkersAiEngine(ai),
+    );
+
+    const input =
+      "Hola equipo.\n\nResumen de tareas:\n- Revisar el informe mensual\n- Enviar el correo al cliente\n\nMuchas gracias por vuestra ayuda.";
+    const res = await service.translateText({
+      text: input,
+      source_language: "es",
+      target_language: "en",
+    });
+
+    expect(seenInputs).toEqual([
+      "Hola equipo.",
+      "Resumen de tareas:",
+      "Revisar el informe mensual",
+      "Enviar el correo al cliente",
+      "Muchas gracias por vuestra ayuda.",
+    ]);
+    expect(res.translated_text).toBe(
+      "[EN:Hola equipo.]\n\n[EN:Resumen de tareas:]\n- [EN:Revisar el informe mensual]\n- [EN:Enviar el correo al cliente]\n\n[EN:Muchas gracias por vuestra ayuda.]",
+    );
+  });
+
+  it("isolates each sentence in multi-sentence paragraphs without splitting abbreviations like Dr. or etc.", async () => {
+    const seenInputs: string[] = [];
+    const ai = createMockAi(async (_model, input) => {
+      seenInputs.push(input.text);
+      return { translated_text: `T(${input.text})` };
+    });
+
+    const service = new TranslationService(
+      settings,
+      detectionService,
+      new CloudflareWorkersAiEngine(ai),
+    );
+
+    const res = await service.translateText({
+      text: "El Dr. García llegó pronto. Trajo café, pan, etc. para todos. ¿Empezamos ya?",
+      source_language: "es",
+      target_language: "en",
+    });
+
+    expect(seenInputs).toEqual([
+      "El Dr. García llegó pronto.",
+      "Trajo café, pan, etc. para todos.",
+      "¿Empezamos ya?",
+    ]);
+    expect(res.translated_text).toBe(
+      "T(El Dr. García llegó pronto.) T(Trajo café, pan, etc. para todos.) T(¿Empezamos ya?)",
+    );
   });
 });
