@@ -3,37 +3,57 @@
 ![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-queidiomaes.pages.dev-F38020?logo=cloudflare&logoColor=white)
 ![Workers AI M2M-100](https://img.shields.io/badge/Workers_AI-M2M--100_(100_languages)-F38020)
 ![React 19 + Vite](https://img.shields.io/badge/Frontend-React_19_+_TypeScript_+_Vite-61DAFB?logo=react&logoColor=black)
-![Python 3.12 + FastAPI](https://img.shields.io/badge/Self--Hosted-Python_3.12_+_FastAPI_+_Argos-009688?logo=fastapi&logoColor=white)
+![Python 3.12 + FastAPI](https://img.shields.io/badge/Alternative_Backend-Python_3.12_+_FastAPI_+_Argos-009688?logo=fastapi&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-> **🇪🇸 Español:** Aplicación web completa de **detección automática de idiomas en 3 estados de fiabilidad** y **traducción neuronal multilingüe**, publicada en **https://queidiomaes.pages.dev** sobre **Cloudflare Pages** (Pages Functions en modo avanzado `_worker.js`, 60 idiomas detectables en el Worker con `eld/medium` y 100 idiomas traducibles / 9.900 pares directos con Cloudflare Workers AI `@cf/meta/m2m100-1.2b` bajo el cupo gratuito diario), conservando además el backend original **Python + FastAPI + Argos Translate** como implementación alternativa 100 % offline.  
-> **🇬🇧 English:** Full-stack web application for **3-state automatic language detection** and **multilingual neural translation**, live at **https://queidiomaes.pages.dev** on **Cloudflare Pages** (Advanced Mode Pages Functions `_worker.js`, 60 detectable languages in the Worker via `eld/medium` and 100 translatable languages / 9,900 direct pairs via Cloudflare Workers AI `@cf/meta/m2m100-1.2b` within the free daily quota), while preserving the original **Python + FastAPI + Argos Translate** backend as a 100% offline alternative implementation.
+> **🇪🇸 Español:** Aplicación web de **detección automática de idiomas en 3 estados de fiabilidad** y **traducción neuronal multilingüe** que mantiene **dos arquitecturas**:
+> 1. **Versión web en producción ([https://queidiomaes.pages.dev](https://queidiomaes.pages.dev)):** frontend React 19 + Vite en Cloudflare Pages, detección en el Worker con `eld/medium` (60 idiomas) y traducción mediante **Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`, 100 idiomas)**. En la versión web **la traducción no es local**: el texto se envía al servicio de IA de Cloudflare para traducirlo.
+> 2. **Backend Python alternativo (`src/queidiomaes/`):** implementación original con **FastAPI + `langdetect` (55 perfiles) + Argos Translate**, pensada para ejecutar detección y traducción utilizando **modelos locales** en tu propio equipo o servidor.
+>
+> **🇬🇧 English:** Web application for **3-state automatic language detection** and **multilingual neural translation** featuring **two architectures**:
+> 1. **Production web version ([https://queidiomaes.pages.dev](https://queidiomaes.pages.dev)):** React 19 + Vite frontend on Cloudflare Pages, language detection inside the Cloudflare Worker via `eld/medium` (60 languages), and translation via **Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`, 100 languages)**. In the web version, **translation is not local**: text is sent to Cloudflare's AI service to be translated.
+> 2. **Alternative Python backend (`src/queidiomaes/`):** original implementation with **FastAPI + `langdetect` (55 profiles) + Argos Translate**, enabling language detection and translation using **local models** on your own machine or server.
 
 ---
 
-## ☁️ Despliegue en Cloudflare Pages (`https://queidiomaes.pages.dev`) / Cloudflare Pages Deployment
+## 🏗️ Dos Arquitecturas del Proyecto / Two Project Architectures
 
-> 🌐 **Web en producción:** **https://queidiomaes.pages.dev**  
-> Consulta el análisis comparativo completo de alternativas, límites y arquitectura en [`docs/CLOUDFLARE_WORKERS_ARCHITECTURE.md`](docs/CLOUDFLARE_WORKERS_ARCHITECTURE.md).
+> 🌐 **Web en producción / Live production app:** **https://queidiomaes.pages.dev**  
+> Consulta el análisis técnico detallado en [`docs/CLOUDFLARE_WORKERS_ARCHITECTURE.md`](docs/CLOUDFLARE_WORKERS_ARCHITECTURE.md).
 
-### 🇪🇸 Arquitectura definitiva en Cloudflare Pages
-- **Frontend en Cloudflare Pages:** La interfaz **React 19 + TypeScript + Vite** se sirve desde Cloudflare Pages en **https://queidiomaes.pages.dev** (mismo origen que la API).
-- **API mediante Pages Functions en modo avanzado (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` empaqueta `worker/src/index.ts` en `frontend/dist/_worker.js` (567,91 KiB gzipped) sin duplicar código, y `frontend/dist/_routes.json` enruta únicamente las 5 rutas de API (`/health`, `/languages/*`, `/detect`, `/translate`) al Worker.
-- **Configuración declarativa:** [`wrangler.jsonc`](wrangler.jsonc) define `pages_build_output_dir: "./frontend/dist"`, el binding `AI` y las variables de entorno. El respaldo para Workers independientes se conserva en [`wrangler.worker.jsonc`](wrangler.worker.jsonc).
-- **Detección de idiomas en el Worker (`eld/medium`):** 60 idiomas detectables ejecutados directamente dentro del Worker (`< 1 ms` CPU), nombres bilingües ES/EN vía `Intl.DisplayNames` y sistema de **3 estados** (`confirmed`, `uncertain`, `undetermined`) para evitar falsos positivos en palabras cortas aisladas (`Hello`, `Hola`, `Ciao`, `Danke`).
-- **Traducción neuronal con Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 idiomas oficiales de Meta M2M-100 (licencia MIT), **9.900 pares directos muchos-a-muchos**, sin almacenar gigabytes de modelos. La traducción **requiere conexión a Cloudflare Workers AI** y está sujeta al **cupo gratuito diario** del Plan Free (**10.000 Neurons/día**, reinicio a las `00:00 UTC`; si se agota, devuelve HTTP 429 sin generar cargos).
-- **Privacidad transparente (no completamente local en producción):** El Worker no almacena ni registra textos ni traducciones y la detección se ejecuta dentro del propio Worker. Sin embargo, **la traducción no es completamente local**: el texto a traducir se envía transitoriamente a la red edge de **Cloudflare Workers AI** para su inferencia (bajo la política *Zero Data Retention* y sin entrenamiento con datos de usuario documentada por Cloudflare). Si necesitas inferencia 100 % offline sin salida a red, utiliza la implementación alternativa en Python (`src/queidiomaes/`).
+| Aspecto / Aspect | Versión web en producción (Cloudflare Pages) | Backend Python alternativo (`src/queidiomaes/`) |
+| :--- | :--- | :--- |
+| **Runtime** | Cloudflare Pages + Pages Functions (`_worker.js` + `_routes.json`) | Python 3.11/3.12 + FastAPI + Uvicorn |
+| **Detección / Detection** | `eld/medium` en Cloudflare Workers (**60 idiomas**, 3 estados) | `langdetect` (**55 perfiles**, 3 estados) |
+| **Traducción / Translation** | **Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`)** — 100 idiomas, 9.900 pares directos | **Argos Translate** — modelos neuronales locales (directos + *pivot*) |
+| **Dónde se traduce / Where translation runs** | **Servicio externo de IA (Cloudflare Workers AI)** — no es local | **Localmente** en el equipo o servidor donde se instalan los modelos |
+| **Almacenamiento por `queidiomaes`** | No almacena textos ni conserva historiales | No almacena textos ni conserva historiales |
+
+---
+
+## ☁️ Versión Web en Producción (Cloudflare Pages) / Production Web Version
+
+### 🇪🇸 Arquitectura y Privacidad (Versión Web)
+- **Frontend en Cloudflare Pages:** La interfaz **React 19 + TypeScript + Vite** se sirve desde Cloudflare Pages en **https://queidiomaes.pages.dev**, en el mismo origen que la API.
+- **API mediante Pages Functions en modo avanzado (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` empaqueta `worker/src/index.ts` en `frontend/dist/_worker.js` sin duplicar código, y `frontend/dist/_routes.json` enruta las 5 rutas de API (`/health`, `/languages/*`, `/detect`, `/translate`) al Worker.
+- **Configuración declarativa:** [`wrangler.jsonc`](wrangler.jsonc) define `pages_build_output_dir: "./frontend/dist"`, el binding `AI`, las variables de entorno y `"SKIP_DEPENDENCY_INSTALL": "true"`. El respaldo para Workers independientes se conserva en [`wrangler.worker.jsonc`](wrangler.worker.jsonc).
+- **Detección de idiomas en Cloudflare Workers (`eld/medium`):** 60 idiomas detectables ejecutados directamente en el Worker (`< 1 ms` CPU), nombres bilingües ES/EN vía `Intl.DisplayNames` y sistema de **3 estados** (`confirmed`, `uncertain`, `undetermined`).
+- **Traducción mediante Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 idiomas oficiales de Meta M2M-100 (licencia MIT), **9.900 pares directos muchos-a-muchos**, con segmentación frase a frase para preservar saltos de línea y evitar omisiones. La traducción **requiere conexión a Cloudflare Workers AI** y está sujeta al **cupo gratuito diario** del Plan Free (10.000 Neurons/día, reinicio a las `00:00 UTC`; si se agota, devuelve HTTP 429).
+- **Privacidad y separación de responsabilidades:**
+  - **Garantías de la aplicación `queidiomaes`:** nuestra aplicación **no almacena los textos**, **no conserva historiales**, no utiliza bases de datos/KV/R2 para el contenido del usuario y no registra textos ni traducciones en logs ni en la consola del navegador.
+  - **Tratamiento de datos por el proveedor externo (Cloudflare):** en la versión web **la traducción no es local**; el texto se envía a **Cloudflare Workers AI** para realizar la traducción (y la detección se procesa en la red de Cloudflare Workers). Según la [documentación oficial de uso de datos de Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/), para inferencias estándar sin servicios de almacenamiento ni registro en AI Gateway, Cloudflare documenta *Zero Data Retention* (no retiene entradas ni salidas una vez procesada la solicitud) y declara que no utiliza el contenido de clientes para entrenar modelos de IA. Estas garantías corresponden a las políticas vigentes del proveedor externo Cloudflare y están sujetas a sus términos oficiales. Si necesitas traducción con modelos locales sin enviar texto a un servicio externo de IA, utiliza el backend Python alternativo (`src/queidiomaes/`).
 
 ```bash
-# Desarrollo local y pruebas (Worker + Frontend)
+# Desarrollo y pruebas del Worker y del frontend
 npm install
 npm --prefix frontend install
 npm run build:pages
 npm run typecheck
 npm run test
 
-# Ejecutar localmente en http://127.0.0.1:8787
-npm run dev:local          # Modo 100% offline (SPA + detección real en workerd)
-# o con sesión de Cloudflare para probar traducciones reales en Workers AI:
+# Ejecutar en local en http://127.0.0.1:8787
+npm run dev:local          # SPA + detección en workerd local (sin conexión a Workers AI)
+# o con sesión de Cloudflare para probar traducciones contra Workers AI:
 npx wrangler login
 npm run dev
 
@@ -49,19 +69,22 @@ npm run deploy:worker
 - **Build command:** `npm ci && npm run build:cf`
 - **Build output directory:** `frontend/dist` (declarado en `wrangler.jsonc` junto con el binding `AI` y `"SKIP_DEPENDENCY_INSTALL": "true"`, que evita que Cloudflare intente instalar el backend Python de `pyproject.toml`)
 
-### 🇬🇧 Production Architecture on Cloudflare Pages
+### 🇬🇧 Production Web Architecture & Privacy (Cloudflare Pages)
 - **Frontend on Cloudflare Pages:** The **React 19 + TypeScript + Vite** SPA is served from Cloudflare Pages at **https://queidiomaes.pages.dev** on the same origin as the API.
-- **API via Pages Functions Advanced Mode (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` bundles `worker/src/index.ts` into `frontend/dist/_worker.js` (567.91 KiB gzipped) with zero code duplication, while `_routes.json` routes only the 5 API endpoints (`/health`, `/languages/*`, `/detect`, `/translate`) to Pages Functions.
+- **API via Pages Functions Advanced Mode (`_worker.js` + `_routes.json`):** `scripts/build-pages-worker.mjs` bundles `worker/src/index.ts` into `frontend/dist/_worker.js` with zero code duplication, while `_routes.json` routes only the 5 API endpoints (`/health`, `/languages/*`, `/detect`, `/translate`) to Pages Functions.
 - **GitHub auto-deploy configuration:** Root directory `/`, build command `npm ci && npm run build:cf`, output directory `frontend/dist` (`wrangler.jsonc` sets `"SKIP_DEPENDENCY_INSTALL": "true"` so Cloudflare skips `pyproject.toml` Python installation while preserving the Python backend untouched).
-- **Edge language detection in the Worker (`eld/medium`):** 60 detectable languages inside the Worker isolate (`< 1 ms` CPU), native `Intl.DisplayNames` ES/EN names, and the **3-state reliability contract** (`confirmed`, `uncertain`, `undetermined`).
-- **Neural translation via Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 official M2M-100 languages (MIT weights), **9,900 direct many-to-many pairs**, zero model storage. Translation **requires connectivity to Cloudflare Workers AI** and is subject to the Free Plan's **10,000 Neurons/day quota** (resets daily at `00:00 UTC`; returns HTTP 429 when exhausted).
-- **Transparent privacy (not fully local in production):** User texts are never stored or logged, and detection runs inside the Worker isolate. However, **translation is not fully local**: text is sent transiently to **Cloudflare Workers AI** for inference (under Cloudflare's documented *Zero Data Retention* policy and no model training). For strictly offline execution, use the preserved Python + FastAPI + Argos backend in `src/queidiomaes/`.
+- **Language detection in Cloudflare Workers (`eld/medium`):** 60 detectable languages inside the Worker isolate (`< 1 ms` CPU), native `Intl.DisplayNames` ES/EN names, and the **3-state reliability contract** (`confirmed`, `uncertain`, `undetermined`).
+- **Translation via Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`):** 100 official M2M-100 languages (MIT weights), **9,900 direct many-to-many pairs**, with sentence-level segmentation to preserve formatting and avoid omissions. Translation **requires connectivity to Cloudflare Workers AI** and is subject to the Free Plan's **10,000 Neurons/day quota** (resets daily at `00:00 UTC`; returns HTTP 429 when exhausted).
+- **Privacy and separation of responsibilities:**
+  - **Application-level guarantees (`queidiomaes`):** the application **does not store user texts**, **does not keep translation history**, uses no database/KV/R2 persistence for user content, and never logs texts or translations to server logs or the browser console.
+  - **External provider data handling (Cloudflare):** in the production web version, **translation is not local**; text is sent to **Cloudflare Workers AI** for translation (and detection runs on Cloudflare Workers). According to the official [Cloudflare Workers AI Data Usage documentation](https://developers.cloudflare.com/workers-ai/platform/data-usage/), for standard inferences without stateful storage services or AI Gateway logging, Cloudflare documents a *Zero Data Retention* policy (inputs and outputs are not retained after processing the request) and states that customer content is not used to train AI models. Those commitments belong to the external provider (Cloudflare) and remain subject to Cloudflare's official terms. If you require local translation models without sending text to an external AI service, use the alternative Python backend (`src/queidiomaes/`).
 
 ---
 
-## 🏠 Modo Autoalojado 100 % Offline (Backend Python + FastAPI + Argos Translate)
+## 🏠 Backend Python Alternativo con Modelos Locales (`src/queidiomaes/`) / Alternative Local Python Backend
 
-> El backend original en Python (`src/queidiomaes/`) se conserva intacto para quienes deseen ejecutar la detección (`langdetect`, 55 perfiles) y la traducción neuronal (`Argos Translate`, 12 idiomas / 132 combinaciones) **100 % offline en su propio equipo o servidor**, sin enviar texto fuera de la máquina local.
+> **🇪🇸:** El backend original en Python (`src/queidiomaes/`) con **FastAPI**, **`langdetect`** (55 perfiles) y **Argos Translate** se conserva íntegro como implementación alternativa para quienes deseen ejecutar la detección y la traducción mediante **modelos locales** en su propio equipo o servidor, sin enviar textos a servicios externos de IA.  
+> **🇬🇧:** The original Python backend (`src/queidiomaes/`) built with **FastAPI**, **`langdetect`** (55 profiles), and **Argos Translate** is preserved intact as an alternative implementation for users who want to run language detection and translation using **local models** on their own machine or server, without sending text to external AI services.
 
 ---
 
@@ -84,7 +107,7 @@ npm run deploy:worker
 | [13. Idiomas Detectables (55 Perfiles con Nombres Bilingües)](#13-idiomas-detectables-55-perfiles-con-nombres-bilingües) | [13. Detectable Languages (55 Profiles with Bilingual Names)](#13-detectable-languages-55-profiles-with-bilingual-names) |
 | [14. Idiomas Traducibles: Rutas Directas e Indirectas (Pivot)](#14-idiomas-traducibles-rutas-directas-e-indirectas-pivot) | [14. Translatable Languages: Direct & Indirect (Pivot) Routes](#14-translatable-languages-direct--indirect-pivot-routes) |
 | [15. Gestión del Catálogo e Instalación de Modelos](#15-gestión-del-catálogo-e-instalación-de-modelos) | [15. Catalog Management & Installing Models](#15-catalog-management--installing-models) |
-| [16. Pruebas Automatizadas y Calidad (103 Tests)](#16-pruebas-automatizadas-y-calidad-103-tests) | [16. Automated Testing & Quality Checks (103 Tests)](#16-automated-testing--quality-checks-103-tests) |
+| [16. Pruebas Automatizadas y Calidad (116 Tests)](#16-pruebas-automatizadas-y-calidad-116-tests) | [16. Automated Testing & Quality Checks (116 Tests)](#16-automated-testing--quality-checks-116-tests) |
 | [17. Seguridad y Privacidad](#17-seguridad-y-privacidad) | [17. Security & Privacy](#17-security--privacy) |
 | [18. Estructura del Proyecto](#18-estructura-del-proyecto) | [18. Project Structure](#18-project-structure) |
 | [19. Limitaciones Reales y Posibles Ampliaciones Futuras](#19-limitaciones-reales-y-posibles-ampliaciones-futuras) | [19. Known Limitations & Future Enhancements](#19-known-limitations--future-enhancements) |
@@ -93,14 +116,16 @@ npm run deploy:worker
 
 ---
 
-# 🇪🇸 Documentación en Español
+# 🇪🇸 Documentación en Español — Backend Python Alternativo y Referencia General
+
+> **Nota de arquitectura:** La versión web pública en **https://queidiomaes.pages.dev** se ejecuta sobre **Cloudflare Pages + Cloudflare Workers (`eld/medium`) + Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`)** (ver sección superior). Las secciones 1–19 a continuación documentan en detalle la implementación alternativa del **backend en Python (`src/queidiomaes/`)** con modelos locales.
 
 ## 1. Presentación y Descripción Breve
 
-**queidiomaes** es un servicio backend desarrollado en Python con **FastAPI** que resuelve dos necesidades lingüísticas fundamentales de forma rápida, segura y sin costes de suscripción ni dependencia de APIs comerciales externas:
+El **backend Python alternativo de queidiomaes** es un servicio desarrollado con **FastAPI** diseñado para ejecutar la detección y la traducción en tu propio equipo o servidor mediante modelos locales:
 
 1. **Identificar automáticamente en qué idioma está escrito un texto**, devolviendo su código ISO, su **nombre completo en español e inglés** (`"Español"` / `"Spanish"`), probabilidades de confianza, candidatos alternativos y advertencias de fiabilidad ante textos muy cortos o ambiguos.
-2. **Traducir textos de forma 100 % local, gratuita y privada** utilizando modelos neuronales abiertos de **Argos Translate** (basados en OpenNMT / CTranslate2 y corpus OPUS-MT), combinando **modelos directos (1 paso)** y **rutas intermedias o *pivot* (2 pasos a través de un idioma puente como el inglés)** para maximizar la cobertura multilingüe sin que los textos abandonen jamás el servidor.
+2. **Traducir textos con modelos locales abiertos** utilizando **Argos Translate** (basado en OpenNMT / CTranslate2 y corpus OPUS-MT), combinando **modelos directos (1 paso)** y **rutas intermedias o *pivot* (2 pasos a través de un idioma puente como el inglés)** para ejecutar la traducción directamente en el servidor local.
 
 ---
 
@@ -138,7 +163,7 @@ El objetivo de **queidiomaes** es proporcionar una base backend robusta, modular
 | **Detección Lingüística** | `langdetect` | Detección probabilística basada en n-gramas sobre 55 perfiles lingüísticos. |
 | **Estándares ISO Bilingües** | `pycountry` (`iso639-3` / `iso3166-1`) | Resolución dinámica de códigos lingüísticos y regionales a nombres completos en español e inglés. |
 | **Traducción Neuronal Local** | `argostranslate` (CTranslate2 / OpenNMT / Stanza) | Motor de traducción neuronal gratuito, abierto y ejecutado 100 % en local. |
-| **Pruebas Automatizadas** | `pytest` + `pytest-cov` + `httpx` | Suite de 103 pruebas automatizadas (87 unitarias + 16 de integración neuronal real). |
+| **Pruebas Automatizadas** | `pytest` + `pytest-cov` + `httpx` | Suite de 116 pruebas automatizadas (100 ejecutadas en CI sin modelos + 16 de integración con modelos reales de Argos Translate). |
 | **Calidad y Seguridad** | `ruff` + `mypy` + `pip-audit` | Linting (incluyendo reglas Bandit `S`), formato, verificación de tipos y auditoría de CVEs. |
 
 ---
@@ -529,17 +554,17 @@ El backend diferencia dinámicamente cuatro niveles de cobertura:
 
 ---
 
-## 16. Pruebas Automatizadas y Calidad (103 Tests)
+## 16. Pruebas Automatizadas y Calidad (116 Tests)
 
-La suite cuenta con **103 pruebas automatizadas** (**89 % de cobertura total**), divididas en:
-- **Categoría A — Pruebas Unitarias, de Catálogo, Presupuesto, Rutas y Seguridad (87 pruebas):** Ejecutables sin modelos externos.
-- **Categoría B — Pruebas de Integración Reales con Argos Translate (`@pytest.mark.integration`, 16 pruebas):** Verifican traducciones neuronales reales directas (`es->en`, `en->es`, `es->pt`, `pt->es`) e indirectas (`es->en->fr`, `fr->en->es`, `es->en->de`, `de->en->es`, `it->en->fr`, `ru->en->es`, `zh-cn->en->es`) tanto en el motor como a través de la API REST.
+La suite del backend Python cuenta con **116 pruebas automatizadas**, divididas en:
+- **Categoría A — Pruebas Unitarias, de API, Catálogo, Presupuesto, Rutas y Seguridad (100 pruebas):** Se ejecutan en GitHub Actions (CI) sin descargar modelos externos de Argos Translate.
+- **Categoría B — Pruebas de Integración Reales con Argos Translate (`@pytest.mark.integration`, 16 pruebas):** Requieren modelos reales de Argos Translate descargados localmente y verifican traducciones neuronales directas (`es->en`, `en->es`, `es->pt`, `pt->es`) e indirectas (`es->en->fr`, `fr->en->es`, `es->en->de`, `de->en->es`, `it->en->fr`, `ru->en->es`, `zh-cn->en->es`) tanto en el motor como a través de la API REST.
 
 ```bash
-# Ejecutar las 103 pruebas (unitarias + integración neuronal real) con cobertura
+# Ejecutar las 116 pruebas (unitarias + integración con modelos reales de Argos) con cobertura
 .venv/bin/pytest -v --cov=queidiomaes --cov-report=term-missing
 
-# Ejecutar solo las 87 pruebas unitarias (Categoría A)
+# Ejecutar solo las 100 pruebas ejecutadas en CI (Categoría A, sin modelos Argos)
 .venv/bin/pytest -v -m "not integration"
 
 # Ejecutar solo las 16 pruebas de integración neuronal real (Categoría B)
@@ -556,11 +581,14 @@ uvx pip-audit --path .venv/lib/python3.12/site-packages
 
 ## 17. Seguridad y Privacidad
 
-1. **Procesamiento 100 % Local y Cero Registro de Textos Privados:** Las traducciones neuronales se ejecutan localmente sin enviar textos a terceros ni registrarlos en logs o respuestas de error.
-2. **Límite de Payload ASGI (`SecurityAndLimitMiddleware`):** Rechaza peticiones que superen `MAX_REQUEST_BODY_BYTES` (64 KB) tanto por `Content-Length` como en flujos `chunked` (`413 Payload Too Large`).
-3. **Validación ZIP y Protección Zip Slip:** Tanto `install` como `install-recommended` e `install-file` verifican la integridad del archivo `.argosmodel` y bloquean entradas con rutas absolutas o `..`.
-4. **Cabeceras HTTP Defensivas y CORS Restringido:** Incluye `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Request-ID` y bloqueo de `*` en `production`.
-5. **Dependencias Auditadas (`pip-audit`):** Restricción `stanza>=1.12.2` contra `PYSEC-2026-3075`, con **0 vulnerabilidades conocidas**.
+1. **Garantías de la aplicación `queidiomaes` (en ambas arquitecturas):** La aplicación no almacena los textos introducidos, no conserva historiales de traducción y no registra contenidos privados en logs ni en respuestas de error.
+2. **Diferencia clave de privacidad entre arquitecturas:**
+   - **Versión web en producción (`https://queidiomaes.pages.dev`):** La detección corre en el Worker de Cloudflare (`eld/medium`) y **la traducción no es local**: el texto se envía a **Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`)** para su traducción. El tratamiento de datos por parte del proveedor se rige por las políticas oficiales de Cloudflare ([documentación de uso de datos de Workers AI](https://developers.cloudflare.com/workers-ai/platform/data-usage/), donde Cloudflare documenta *Zero Data Retention* para inferencias estándar sin almacenamiento añadido y ausencia de entrenamiento con contenido de clientes), las cuales son garantías del proveedor externo y no de nuestra aplicación.
+   - **Backend Python alternativo (`src/queidiomaes/`):** Cuando ejecutas este backend con modelos locales de Argos Translate, tanto la detección como la traducción se procesan localmente en tu equipo o servidor sin enviar texto a servicios externos de IA.
+3. **Límite de Payload (`SecurityAndLimitMiddleware` y guardas del Worker):** Rechaza peticiones que superen `MAX_REQUEST_BODY_BYTES` (64 KB) devolviendo `413 Payload Too Large`.
+4. **Validación ZIP y Protección Zip Slip (CLI Python):** Tanto `install` como `install-recommended` e `install-file` verifican la integridad del archivo `.argosmodel` y bloquean entradas con rutas absolutas o `..`.
+5. **Cabeceras HTTP Defensivas y CORS Restringido:** Incluye `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Request-ID` y bloqueo de `*` en `production`.
+6. **Dependencias Auditadas (`pip-audit` y `npm audit`):** Restricción `stanza>=1.12.2` contra `PYSEC-2026-3075` en Python y auditoría sin vulnerabilidades de producción en Node.
 
 ---
 
@@ -619,19 +647,21 @@ queidiomaes/
 
 ## 🖥️ Frontend web (React + TypeScript + Vite)
 
-La interfaz web vive en [`frontend/`](frontend/), completamente separada del backend, y consume únicamente los endpoints reales de la API (`/health`, `/languages/detection`, `/languages/translation`, `/detect`, `/translate`).
+La interfaz web vive en [`frontend/`](frontend/) y consume únicamente los endpoints reales de la API (`/health`, `/languages/detection`, `/languages/translation`, `/detect`, `/translate`):
+- **En producción (`https://queidiomaes.pages.dev`):** se sirve desde Cloudflare Pages y se comunica con el mismo origen (Cloudflare Workers con `eld/medium` para detección y Cloudflare Workers AI `@cf/meta/m2m100-1.2b` para traducción; **la traducción en la web no es local**).
+- **En desarrollo local:** puede apuntar tanto al Worker local (`VITE_API_BASE_URL=http://127.0.0.1:8787`) como al backend Python local (`VITE_API_BASE_URL=http://127.0.0.1:8000`).
 
-**Funcionalidades:** detección automática con espera (*debounce*) y cancelación de peticiones obsoletas; nombre completo del idioma detectado; selección manual del idioma de origen cuando la detección es incierta; selector de destino alimentado por el catálogo dinámico del backend (traducción directa, ruta indirecta o «Solo detección», este último deshabilitado); traducción con estados de carga y error; ruta indirecta mostrada solo cuando el backend la devuelve (`Español → Inglés → Francés`); copiar original y traducción; intercambiar idiomas; limpiar; frases de ejemplo. Los textos no se almacenan ni se escriben en la consola.
+**Funcionalidades:** detección automática con espera (*debounce*) y cancelación de peticiones obsoletas; nombre completo del idioma detectado; selección manual del idioma de origen cuando la detección es incierta; selector de destino alimentado por el catálogo dinámico del backend (traducción directa, ruta indirecta o «Solo detección», este último deshabilitado); traducción con estados de carga y error; ruta indirecta mostrada solo cuando el backend la devuelve (`Español → Inglés → Francés`); copiar original y traducción; intercambiar idiomas; limpiar; frases de ejemplo. La aplicación no almacena los textos, no conserva historiales ni escribe contenido del usuario en la consola.
 
 **Requisitos:** Node.js 20+ y npm.
 
 ```bash
-# 1. Backend (terminal 1) — http://127.0.0.1:8000
+# Opción A: Desarrollo contra el backend Python local — http://127.0.0.1:8000
 .venv/bin/uvicorn queidiomaes.main:app --app-dir src --host 127.0.0.1 --port 8000
 
-# 2. Frontend (terminal 2) — http://127.0.0.1:5173
+# Opción B: Frontend en modo desarrollo — http://127.0.0.1:5173
 cd frontend
-cp .env.example .env.local     # opcional: ajusta VITE_API_BASE_URL
+cp .env.example .env.local     # opcional: ajusta VITE_API_BASE_URL (8787 Worker / 8000 Python)
 npm install
 npm run dev
 
@@ -641,13 +671,13 @@ npm run typecheck
 npm run build
 ```
 
-Variables (`frontend/.env.example`): `VITE_API_BASE_URL` (por defecto `http://127.0.0.1:8000`) y `VITE_DETECT_DEBOUNCE_MS` (por defecto `380`). El origen `http://127.0.0.1:5173` ya figura en `CORS_ALLOWED_ORIGINS` del backend.
+Variables (`frontend/.env.example`): `VITE_API_BASE_URL` (en producción en Cloudflare Pages usa el mismo origen automáticamente; en local por defecto `http://127.0.0.1:8787` o `http://127.0.0.1:8000` para FastAPI) y `VITE_DETECT_DEBOUNCE_MS` (por defecto `380`).
 
 ---
 
 ## 20. Licencia
 
-Distribuido bajo la licencia **MIT**, tal como está configurado en `pyproject.toml`.
+Distribuido bajo la **Licencia MIT** (`Copyright (c) 2026 Gema Espada`). Consulta el texto íntegro en [`LICENSE`](LICENSE) (coherente con `pyproject.toml`).
 
 ---
 
@@ -661,14 +691,16 @@ Distribuido bajo la licencia **MIT**, tal como está configurado en `pyproject.t
 ---
 ---
 
-# 🇬🇧 English Documentation
+# 🇬🇧 English Documentation — Alternative Python Backend & General Reference
+
+> **Architecture note:** The live production web app at **https://queidiomaes.pages.dev** runs on **Cloudflare Pages + Cloudflare Workers (`eld/medium`) + Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`)** (see the top section). Sections 1–19 below document the preserved alternative **Python backend (`src/queidiomaes/`)** using local models.
 
 ## 1. Overview & Short Description
 
-**queidiomaes** is a production-grade Python backend service built with **FastAPI** that delivers two core multilingual capabilities quickly, securely, and without commercial API costs or recurring subscriptions:
+The **alternative Python backend of queidiomaes** is a **FastAPI** service built to run language detection and neural translation locally on your own machine or server:
 
 1. **Automatic Language Detection:** Identifies the predominant language of any text across all 55 language profiles supported by `langdetect`, returning its ISO code, **full human-readable names in both Spanish (`name`) and English (`name_en`)**, confidence probabilities, ranked candidate languages, and reliability warnings.
-2. **Free, Private Local Neural Translation:** Translates text 100% locally and offline using open-source **Argos Translate** neural models (OpenNMT / CTranslate2 / OPUS-MT), combining **direct 1-hop models** and **2-hop intermediate *pivot* routes** to maximize multilingual coverage while ensuring user texts never leave the local machine.
+2. **Local Open-Source Neural Translation:** Translates text using local open-source **Argos Translate** neural models (OpenNMT / CTranslate2 / OPUS-MT), combining **direct 1-hop models** and **2-hop intermediate *pivot* routes** directly on the host running the Python backend.
 
 ---
 
@@ -706,7 +738,7 @@ The goal of **queidiomaes** is to provide a rock-solid, modular, maintainable, a
 | **Language Detection** | `langdetect` | N-gram probabilistic language detection across 55 built-in profiles. |
 | **Bilingual ISO Names** | `pycountry` (`iso639-3` / `iso3166-1`) | Dynamic resolution of language and regional codes into Spanish and English names. |
 | **Local Neural Translation** | `argostranslate` (CTranslate2 / OpenNMT / Stanza) | Free, open-source offline neural machine translation engine. |
-| **Automated Testing** | `pytest` + `pytest-cov` + `httpx` | 103 automated tests (87 unit/routing/catalog tests + 16 real neural integration tests). |
+| **Automated Testing** | `pytest` + `pytest-cov` + `httpx` | 116 automated tests (100 run in CI without models + 16 integration tests requiring real Argos Translate models). |
 | **Code Quality & Security** | `ruff` + `mypy` + `pip-audit` | Static linting (Bandit `S` rules), formatting, type checking, and CVE auditing. |
 
 ---
@@ -893,17 +925,17 @@ The backend dynamically distinguishes four levels of language coverage:
 
 ---
 
-## 16. Automated Testing & Quality Checks (103 Tests)
+## 16. Automated Testing & Quality Checks (116 Tests)
 
-The test suite comprises **103 automated `pytest` tests** (**89% total line coverage**):
-- **Category A — Unit, Catalog, Budget, Routing & Security Tests (87 tests):** Run without external model dependencies.
-- **Category B — Real Neural Integration Tests (`@pytest.mark.integration`, 16 tests):** Verify real direct (`es->en`, `en->es`, `es->pt`, `pt->es`) and indirect pivot (`es->en->fr`, `fr->en->es`, `es->en->de`, `de->en->es`, `it->en->fr`, `ru->en->es`, `zh-cn->en->es`) neural translations across the engine, service, and FastAPI REST endpoints.
+The Python backend test suite comprises **116 automated `pytest` tests**:
+- **Category A — Unit, API, Catalog, Budget, Routing & Security Tests (100 tests):** Executed in GitHub Actions (CI) without downloading external Argos Translate models.
+- **Category B — Real Neural Integration Tests (`@pytest.mark.integration`, 16 tests):** Require real locally downloaded Argos Translate models and verify direct (`es->en`, `en->es`, `es->pt`, `pt->es`) and indirect pivot (`es->en->fr`, `fr->en->es`, `es->en->de`, `de->en->es`, `it->en->fr`, `ru->en->es`, `zh-cn->en->es`) neural translations across the engine, service, and FastAPI REST endpoints.
 
 ```bash
-# Run all 103 tests (unit + real neural integration) with coverage report
+# Run all 116 tests (unit + real Argos models integration) with coverage report
 .venv/bin/pytest -v --cov=queidiomaes --cov-report=term-missing
 
-# Run ONLY Category A unit tests (87 tests)
+# Run ONLY the 100 CI unit/API tests (Category A, no Argos models required)
 .venv/bin/pytest -v -m "not integration"
 
 # Run ONLY Category B real neural integration tests (16 tests)
@@ -920,11 +952,14 @@ uvx pip-audit --path .venv/lib/python3.12/site-packages
 
 ## 17. Security & Privacy
 
-1. **100% Local Inference & Zero Logging of Private Texts:** Neural translations run offline without transmitting user texts externally or logging them.
-2. **Stream-Level Payload Size Limiting (`SecurityAndLimitMiddleware`):** Enforces `MAX_REQUEST_BODY_BYTES` (64 KB) on both `Content-Length` and chunked streams (`413 Payload Too Large`).
-3. **ZIP Integrity & Zip Slip Protection:** `install`, `install-recommended`, and `install-file` validate `.argosmodel` ZIP headers and reject archives containing absolute paths or `..` traversal.
-4. **Defensive HTTP Headers & Hardened CORS:** Attaches `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Request-ID`, and forbids `*` origins in `production`.
-5. **Audited Dependencies (`pip-audit`):** Enforces `stanza>=1.12.2` against `PYSEC-2026-3075`, passing `pip-audit` with **0 known vulnerabilities**.
+1. **Application-Level Guarantees (`queidiomaes`, both architectures):** The application does not store submitted texts, keeps no translation history, and never logs user content in server logs or error responses.
+2. **Key Privacy Difference Between Architectures:**
+   - **Production web version (`https://queidiomaes.pages.dev`):** Language detection runs inside the Cloudflare Worker (`eld/medium`), while **translation is not local**: text is sent to **Cloudflare Workers AI (`@cf/meta/m2m100-1.2b`)** for inference. Data handling during inference is governed by Cloudflare's official policies ([Cloudflare Workers AI Data Usage documentation](https://developers.cloudflare.com/workers-ai/platform/data-usage/), where Cloudflare documents *Zero Data Retention* for standard inferences without stateful storage and states that customer content is not used for model training). Those commitments are external provider policies rather than local on-device guarantees.
+   - **Alternative Python backend (`src/queidiomaes/`):** When self-hosted with local Argos Translate models, both detection and translation run locally on your machine or server without sending text to external AI services.
+3. **Payload Size Limiting (`SecurityAndLimitMiddleware` and Worker guards):** Enforces `MAX_REQUEST_BODY_BYTES` (64 KB), returning `413 Payload Too Large` on oversized payloads.
+4. **ZIP Integrity & Zip Slip Protection (Python CLI):** `install`, `install-recommended`, and `install-file` validate `.argosmodel` ZIP headers and reject archives containing absolute paths or `..` traversal.
+5. **Defensive HTTP Headers & Hardened CORS:** Attaches `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Request-ID`, and forbids `*` origins in `production`.
+6. **Audited Dependencies (`pip-audit` & `npm audit`):** Enforces `stanza>=1.12.2` against `PYSEC-2026-3075` in Python and passes production `npm audit` with 0 vulnerabilities.
 
 ---
 
@@ -944,19 +979,21 @@ See the complete directory tree in [Section 18 (Estructura del Proyecto)](#18-es
 
 ## 🖥️ Web Frontend (React + TypeScript + Vite)
 
-The web interface lives in [`frontend/`](frontend/), fully separated from the backend, and uses only the real API endpoints (`/health`, `/languages/detection`, `/languages/translation`, `/detect`, `/translate`).
+The web interface lives in [`frontend/`](frontend/) and consumes only the real API endpoints (`/health`, `/languages/detection`, `/languages/translation`, `/detect`, `/translate`):
+- **In production (`https://queidiomaes.pages.dev`):** served from Cloudflare Pages and connected to the same origin (Cloudflare Workers with `eld/medium` for detection and Cloudflare Workers AI `@cf/meta/m2m100-1.2b` for translation; **web translation is not local**).
+- **In local development:** can target either the local Worker (`VITE_API_BASE_URL=http://127.0.0.1:8787`) or the local Python FastAPI backend (`VITE_API_BASE_URL=http://127.0.0.1:8000`).
 
-**Features:** debounced automatic detection with cancellation of stale requests; full name of the detected language; manual source language override when detection is uncertain; target selector fed by the backend's dynamic catalog (direct translation, indirect route, or "Solo detección", the latter disabled); translation with loading and error states; indirect route shown only when the backend returns one (`Español → Inglés → Francés`); copy original and translation; swap languages; clear; example phrases. Texts are never stored or written to the console.
+**Features:** debounced automatic detection with cancellation of stale requests; full name of the detected language; manual source language override when detection is uncertain; target selector fed by the backend's dynamic catalog (direct translation, indirect route, or "Solo detección", the latter disabled); translation with loading and error states; indirect route shown only when the backend returns one (`Español → Inglés → Francés`); copy original and translation; swap languages; clear; example phrases. The application does not store texts, keeps no history, and never logs user input to the console.
 
 **Requirements:** Node.js 20+ and npm.
 
 ```bash
-# 1. Backend (terminal 1) — http://127.0.0.1:8000
+# Option A: Local Python backend — http://127.0.0.1:8000
 .venv/bin/uvicorn queidiomaes.main:app --app-dir src --host 127.0.0.1 --port 8000
 
-# 2. Frontend (terminal 2) — http://127.0.0.1:5173
+# Option B: Frontend dev server — http://127.0.0.1:5173
 cd frontend
-cp .env.example .env.local     # optional: adjust VITE_API_BASE_URL
+cp .env.example .env.local     # optional: adjust VITE_API_BASE_URL (8787 Worker / 8000 Python)
 npm install
 npm run dev
 
@@ -966,13 +1003,13 @@ npm run typecheck
 npm run build
 ```
 
-Variables (`frontend/.env.example`): `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`) and `VITE_DETECT_DEBOUNCE_MS` (default `380`). The origin `http://127.0.0.1:5173` is already in the backend's `CORS_ALLOWED_ORIGINS`.
+Variables (`frontend/.env.example`): `VITE_API_BASE_URL` (uses the same origin automatically in Cloudflare Pages production builds; defaults to `http://127.0.0.1:8787` in local dev, or `http://127.0.0.1:8000` for FastAPI) and `VITE_DETECT_DEBOUNCE_MS` (default `380`).
 
 ---
 
 ## 20. License
 
-Distributed under the **MIT License**, as configured in `pyproject.toml`.
+Distributed under the **MIT License** (`Copyright (c) 2026 Gema Espada`). See [`LICENSE`](LICENSE) for the full text (matching `pyproject.toml`).
 
 ---
 
